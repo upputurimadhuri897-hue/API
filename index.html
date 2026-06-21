@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Madhuri Shopping Hub</title>
+
+<style>
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Arial,sans-serif;
+}
+
+body{
+    background:linear-gradient(135deg,#dbeafe,#f0f9ff);
+    padding:20px;
+}
+
+h1{
+    text-align:center;
+    margin-bottom:20px;
+    color:#333;
+}
+
+#cart{
+    text-align:center;
+    font-size:20px;
+    font-weight:bold;
+    margin-bottom:20px;
+}
+
+.controls{
+    display:flex;
+    justify-content:center;
+    gap:10px;
+    flex-wrap:wrap;
+    margin-bottom:20px;
+}
+
+#searchInput,
+#categorySelect{
+    padding:12px;
+    border-radius:10px;
+    border:1px solid #ccc;
+    font-size:16px;
+}
+
+button{
+    padding:12px 20px;
+    border:none;
+    border-radius:10px;
+    background:#2563eb;
+    color:white;
+    cursor:pointer;
+}
+
+button:hover{
+    background:#1d4ed8;
+}
+
+#products{
+    display:flex;
+    flex-wrap:wrap;
+    justify-content:center;
+    gap:20px;
+}
+
+.product{
+    width:300px;
+    background:white;
+    border-radius:15px;
+    overflow:hidden;
+    box-shadow:0 4px 15px rgba(0,0,0,0.15);
+    transition:0.3s;
+    cursor:pointer;
+}
+
+.product:hover{
+    transform:translateY(-8px);
+}
+
+.product img{
+    width:100%;
+    height:220px;
+    object-fit:cover;
+}
+
+.product-content{
+    padding:15px;
+}
+
+.price{
+    color:green;
+    font-size:22px;
+    font-weight:bold;
+    margin-bottom:10px;
+}
+
+.rating{
+    color:orange;
+    margin-bottom:10px;
+}
+
+.category{
+    color:#2563eb;
+    font-weight:bold;
+    margin-bottom:10px;
+}
+
+.add-btn{
+    width:100%;
+    margin-top:10px;
+    background:#10b981;
+}
+
+.add-btn:hover{
+    background:#059669;
+}
+
+#productDetails{
+    display:none;
+    max-width:800px;
+    margin:auto;
+    background:white;
+    padding:20px;
+    border-radius:15px;
+    box-shadow:0 4px 15px rgba(0,0,0,0.15);
+}
+
+#productDetails img{
+    width:100%;
+    max-height:400px;
+    object-fit:cover;
+    border-radius:10px;
+}
+
+.back-btn{
+    margin-top:20px;
+    background:#ef4444;
+}
+
+.back-btn:hover{
+    background:#dc2626;
+}
+
+</style>
+</head>
+
+<body>
+
+<h1>🛒 Madhuri Shopping Hub</h1>
+
+<div id="mainPage">
+
+    <div id="cart">
+        🛒 Cart Items:
+        <span id="cartCount">0</span>
+    </div>
+
+    <div class="controls">
+
+        <input type="text"
+        id="searchInput"
+        placeholder="Search Product">
+
+        <select id="categorySelect">
+            <option value="all">
+                All Categories
+            </option>
+        </select>
+
+        <button onclick="filterProducts()">
+            Search
+        </button>
+
+        <button onclick="goBack()">
+            Reset
+        </button>
+
+    </div>
+
+    <div id="products"></div>
+
+</div>
+
+<div id="productDetails"></div>
+
+<script>
+
+let allProducts = [];
+let cartCount = 0;
+
+fetch('https://dummyjson.com/products?limit=100')
+.then(response => response.json())
+.then(data => {
+
+    allProducts = data.products;
+
+    loadCategories();
+    displayProducts(allProducts);
+
+});
+
+function loadCategories(){
+
+    let categories =
+    [...new Set(allProducts.map(p => p.category))];
+
+    let select =
+    document.getElementById("categorySelect");
+
+    categories.forEach(cat => {
+
+        let option =
+        document.createElement("option");
+
+        option.value = cat;
+        option.textContent = cat;
+
+        select.appendChild(option);
+    });
+}
+
+function displayProducts(products){
+
+    let output = "";
+
+    products.forEach(product => {
+
+        output += `
+        <div class="product"
+        onclick="showDetails(${product.id})">
+
+            <img src="${product.thumbnail}">
+
+            <div class="product-content">
+
+                <h3>${product.title}</h3>
+
+                <div class="category">
+                    ${product.category}
+                </div>
+
+                <div class="price">
+                    ₹${(product.price*85).toFixed(0)}
+                </div>
+
+                <div class="rating">
+                    ⭐ ${product.rating}
+                </div>
+
+                <p>
+                    ${product.description}
+                </p>
+
+                <button class="add-btn"
+                onclick="event.stopPropagation();addToCart()">
+                    Add To Cart
+                </button>
+
+            </div>
+
+        </div>
+        `;
+    });
+
+    document.getElementById("products").innerHTML =
+    output;
+}
+
+function filterProducts(){
+
+    let searchText =
+    document.getElementById("searchInput")
+    .value.toLowerCase();
+
+    let selectedCategory =
+    document.getElementById("categorySelect")
+    .value;
+
+    let filtered =
+    allProducts.filter(product => {
+
+        let matchSearch =
+        product.title.toLowerCase()
+        .includes(searchText);
+
+        let matchCategory =
+        selectedCategory === "all" ||
+        product.category === selectedCategory;
+
+        return matchSearch &&
+        matchCategory;
+    });
+
+    displayProducts(filtered);
+}
+
+function goBack(){
+
+    document.getElementById("searchInput").value = "";
+
+    document.getElementById("categorySelect").value =
+    "all";
+
+    displayProducts(allProducts);
+}
+
+function addToCart(){
+
+    cartCount++;
+
+    document.getElementById("cartCount")
+    .innerText = cartCount;
+}
+
+function showDetails(id){
+
+    let product =
+    allProducts.find(p => p.id === id);
+
+    document.getElementById("mainPage")
+    .style.display = "none";
+
+    document.getElementById("productDetails")
+    .style.display = "block";
+
+    document.getElementById("productDetails")
+    .innerHTML = `
+
+        <img src="${product.thumbnail}">
+
+        <h1>${product.title}</h1>
+
+        <br>
+
+        <h3>
+            Category: ${product.category}
+        </h3>
+
+        <br>
+
+        <div class="price">
+            ₹${(product.price*85).toFixed(0)}
+        </div>
+
+        <br>
+
+        <div class="rating">
+            ⭐ ${product.rating}
+        </div>
+
+        <br>
+
+        <p>
+            ${product.description}
+        </p>
+
+        <br>
+
+        <p>
+            <b>Brand:</b>
+            ${product.brand || "N/A"}
+        </p>
+
+        <br>
+
+        <button onclick="addToCart()">
+            Add To Cart
+        </button>
+
+        <button class="back-btn"
+        onclick="backToProducts()">
+            Back To Products
+        </button>
+    `;
+}
+
+function backToProducts(){
+
+    document.getElementById("productDetails")
+    .style.display = "none";
+
+    document.getElementById("mainPage")
+    .style.display = "block";
+}
+
+</script>
+
+</body>
+</html>
